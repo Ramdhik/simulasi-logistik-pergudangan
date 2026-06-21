@@ -8,13 +8,14 @@ Sistem simulasi pergudangan terdistribusi untuk mendemonstrasikan konsep **Kompu
 
 1. [Cara Menjalankan Aplikasi](#cara-menjalankan-aplikasi)
 2. [Struktur Proyek](#struktur-proyek)
-3. [Panduan Membaca Warehouse Zones](#1-warehouse-zones-distributed-nodes)
-4. [Panduan Membaca Distributed System Log](#2-distributed-system-log)
-5. [Panduan Menggunakan Control Panel](#3-control-panel)
-6. [Panduan Membaca Performance Analysis](#4-performance-analysis)
-7. [Panduan Membaca Distributed Database](#5-distributed-database-per-zone-inventory)
-8. [Analisis Tantangan (Modal)](#6-analisis-tantangan-sistem-terdistribusi)
-9. [Konsep Teknis](#konsep-teknis)
+3. [Diagram Arsitektur Sistem](#diagram-arsitektur-sistem)
+4. [Panduan Membaca Warehouse Zones](#1-warehouse-zones-distributed-nodes)
+5. [Panduan Membaca Distributed System Log](#2-distributed-system-log)
+6. [Panduan Menggunakan Control Panel](#3-control-panel)
+7. [Panduan Membaca Performance Analysis](#4-performance-analysis)
+8. [Panduan Membaca Distributed Database](#5-distributed-database-per-zone-inventory)
+9. [Analisis Tantangan (Modal)](#6-analisis-tantangan-sistem-terdistribusi)
+10. [Konsep Teknis](#konsep-teknis)
 
 ---
 
@@ -54,6 +55,155 @@ komputasi/
 │   ├── processing-service.js# Processing engine — Sequential / Async / Worker Pool
 │   ├── replication-service.js# Replication sync — eventual consistency antar zone
 │   └── dashboard.js         # UI monitoring — real-time log, metrics, chart rendering
+```
+
+---
+
+## Diagram Arsitektur Sistem
+
+### Arsitektur Level Tinggi (High-Level Architecture)
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                              CLIENT / USER                                    │
+│  ┌─────────────────────────────────────────────────────────────────────────┐ │
+│  │                        Browser (index.html)                              │ │
+│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────────────┐    │ │
+│  │  │ Control  │  │  Order   │  │  Perf    │  │ Distributed Database │    │ │
+│  │  │  Panel   │  │  Queue   │  │ Analysis │  │    (Inventory UI)    │    │ │
+│  │  └────┬─────┘  └────┬─────┘  └────┬─────┘  └──────────┬───────────┘    │ │
+│  └───────┼──────────────┼──────────────┼───────────────────┼───────────────┘ │
+│          │              │              │                   │                  │
+└──────────┼──────────────┼──────────────┼───────────────────┼──────────────────┘
+           │              │              │                   │
+           │   User Actions (Click / Keyboard)               │
+           │              │              │                   │
+           ▼              ▼              ▼                   ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                           SERVICE LAYER (JS Modules)                          │
+│                                                                               │
+│  ┌──────────────┐   ┌───────────────┐   ┌───────────────────┐                │
+│  │ app.js       │   │ order-service │   │ processing-service│                │
+│  │ ─ Boot       │   │   .js         │   │   .js             │                │
+│  │ ─ Modal      │   │ ─ Generator   │   │ ─ Sequential      │                │
+│  │ ─ Clock      │──▶│ ─ Round-Robin │──▶│ ─ Async           │                │
+│  │ ─ Shortcuts  │   │ ─ Clear Queue │   │ ─ Worker Pool     │                │
+│  └──────┬───────┘   └───────┬───────┘   │ ─ Benchmark       │                │
+│         │                   │           └────────┬──────────┘                │
+│         │                   │                    │                            │
+│         ▼                   ▼                    ▼                            │
+│  ┌─────────────────────────────────────────────────────────────────┐         │
+│  │                    EVENT BUS (Message Broker)                     │         │
+│  │                   event-bus.js — Pub/Sub Pattern                  │         │
+│  │                                                                   │         │
+│  │  Events:  'order:completed'   'order:failed'   'order:assign:*'  │         │
+│  │           'replication:sync'                                       │         │
+│  │                                                                   │         │
+│  │  Network Latency Simulation: 5ms per message                      │         │
+│  └───────┬─────────────┬─────────────┬─────────────┬─────────────────┘         │
+│          │             │             │             │                            │
+│          ▼             ▼             ▼             ▼                            │
+│  ┌───────────┐ ┌───────────┐ ┌───────────┐ ┌───────────┐                      │
+│  │ Zone A    │ │ Zone B    │ │ Zone C    │ │ Zone D    │                      │
+│  │ Worker    │ │ Worker    │ │ Worker    │ │ Worker    │                      │
+│  │ ─ process │ │ ─ process │ │ ─ process │ │ ─ process │                      │
+│  │ ─ retry   │ │ ─ retry   │ │ ─ retry   │ │ ─ retry   │                      │
+│  │ ─ re-route│ │ ─ re-route│ │ ─ re-route│ │ ─ re-route│                      │
+│  └─────┬─────┘ └─────┬─────┘ └─────┬─────┘ └─────┬─────┘                      │
+│        │             │             │             │                              │
+└────────┼─────────────┼─────────────┼─────────────┼──────────────────────────────┘
+         │             │             │             │
+         │   Read/Write Inventory (Local Shard)     │
+         │             │             │             │
+         ▼             ▼             ▼             ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                    DISTRIBUTED DATABASE (Sharded Inventory)                    │
+│                                                                               │
+│  ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐ ┌──────────────┐│
+│  │   Zone A DB     │ │   Zone B DB     │ │   Zone C DB     │ │  Zone D DB   ││
+│  │                 │ │                 │ │                 │ │              ││
+│  │ Laptop:   85 v5 │ │ Laptop:   72 v3 │ │ Laptop:  103 v7 │ │ Laptop: 67 v2││
+│  │ Monitor:  95 v4 │ │ Monitor:  41 v2 │ │ Monitor:  88 v6 │ │ Monitor:110 v1││
+│  │ Keyboard: 55 v2 │ │ Keyboard: 63 v5 │ │ Keyboard: 44 v4 │ │ Keyboard:79 v3││
+│  │ Mouse:    78 v6 │ │ Mouse:   101 v1 │ │ Mouse:    56 v3 │ │ Mouse:  89 v4││
+│  │ Headset:  42 v3 │ │ Headset:  67 v2 │ │ Headset:  99 v5 │ │ Headset:53 v6││
+│  │ ...             │ │ ...             │ │ ...             │ │ ...          ││
+│  │                 │ │                 │ │                 │ │              ││
+│  │ Version-based   │ │ Version-based   │ │ Version-based   │ │ Version-based││
+│  │ Optimistic Lock │ │ Optimistic Lock │ │ Optimistic Lock │ │OptimisticLock││
+│  └────────┬────────┘ └────────┬────────┘ └────────┬────────┘ └──────┬───────┘│
+│           │                  │                  │                  │         │
+│           └──────────────────┼──────────────────┼──────────────────┘         │
+│                              │                  │                             │
+│          ┌───────────────────┴──────────────────┴───────────────────┐        │
+│          │            REPLICATION SERVICE                            │        │
+│          │         replication-service.js                            │        │
+│          │                                                           │        │
+│          │  ─ Auto-sync setiap 15 detik                              │        │
+│          │  ─ Protokol: Last-Write-Wins (LWW)                        │        │
+│          │  ─ Broadcast inventory + version number ke semua zone      │        │
+│          │  ─ Conflict resolution: versi tertinggi menang             │        │
+│          └───────────────────────────────────────────────────────────┘        │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+### Arsitektur Komunikasi (Communication Flow)
+
+```
+              PUBLISH                           SUBSCRIBE
+    ┌──────────────────────┐          ┌──────────────────────┐
+    │  processing-service  │          │    zone-service       │
+    │                      │          │                       │
+    │  zones[z].process()  │──emit──▶ │  bus.on('order:       │
+    │                      │          │    assign:ZoneA')     │
+    └──────────────────────┘          └───────────┬───────────┘
+                                                  │
+                                                  │ processOrder()
+                                                  │   ├── Check Inventory (local)
+                                                  │   ├── Not enough? → Re-route ke zone lain
+                                                  │   ├── Still not? → Retry (backoff 30/60/120ms)
+                                                  │   ├── Pick → Pack → Ship
+                                                  │   └── Result
+                                                  │
+               ┌──────────────────────────────────┘
+               │
+               ▼ emit('order:completed') / emit('order:failed')
+    ┌──────────────────────┐
+    │      dashboard       │
+    │   ─ addLog()         │
+    │   ─ updateUI()       │
+    │   ─ updatePerfTable()│
+    └──────────────────────┘
+
+
+              REPLICATION FLOW (tiap 15 detik)
+
+    Zone A ──broadcast──▶ Event Bus ──deliver──▶ Zone B
+    (inventory+v)                                (compare version, merge if higher)
+
+    Zone B ──broadcast──▶ Event Bus ──deliver──▶ Zone A, C, D
+    Zone C ──broadcast──▶ Event Bus ──deliver──▶ Zone A, B, D
+    Zone D ──broadcast──▶ Event Bus ──deliver──▶ Zone A, B, C
+
+    Hasil: Semua zone eventually consistent (LWW conflict resolution)
+```
+
+### Load Balancing (Round-Robin Distribution)
+
+```
+    Order Queue ──────────────────────────────────────────────────────▶
+    ┌────┬────┬────┬────┬────┬────┬────┬────┬────┬────┐
+    │ #1 │ #2 │ #3 │ #4 │ #5 │ #6 │ #7 │ #8 │ #9 │#10 │ ...
+    └──┬─┴──┬─┴──┬─┴──┬─┴──┬─┴──┬─┴──┬─┴──┬─┴──┬─┴──┬─┘
+       │    │    │    │    │    │    │    │    │    │
+       ▼    ▼    ▼    ▼    ▼    ▼    ▼    ▼    ▼    ▼
+    Zone A Zone B Zone C Zone D Zone A Zone B Zone C Zone D Zone A Zone B
+      #1     #2     #3     #4     #5     #6     #7     #8     #9    #10
+
+    id % 4 == 0 → Zone A
+    id % 4 == 1 → Zone B
+    id % 4 == 2 → Zone C
+    id % 4 == 3 → Zone D
 ```
 
 ---
