@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Logistik &amp; Pergudangan — Komputasi Paralel &amp; Terdistribusi</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/modal.css">
+<script src="js/event-bus.js" defer></script>
+<script src="js/inventory-service.js" defer></script>
+<script src="js/zone-service.js" defer></script>
+<script src="js/order-service.js" defer></script>
+<script src="js/processing-service.js" defer></script>
+<script src="js/replication-service.js" defer></script>
+<script src="js/dashboard.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+<div class="container">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <h1>📦 Warehouse Orchestrator</h1>
+    <p>Sistem Logistik &amp; Pergudangan — Komputasi Paralel &amp; Terdistribusi</p>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-accent" onclick="openChallengeModal()">🔍 Analisis Tantangan</button>
+    <span class="badge" id="sysStatus">● Ready</span>
+    <span style="font-size:0.75rem;color:var(--text2)" id="clock">--</span>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:16px">
+
+<!-- WAREHOUSE DASHBOARD -->
+<div class="card" style="grid-column:1">
+  <div class="card-header">
+    <h2>🏭 Warehouse Zones (Distributed Nodes)</h2>
+    <span style="font-size:0.75rem;color:var(--text2)">4 Node Aktif — Event Bus Connected</span>
+  </div>
+  <div class="grid-4" id="zoneContainer">
+    <!-- rendered by JS -->
+  </div>
+  <div style="margin-top:8px;font-size:0.72rem;color:var(--text2);display:flex;gap:16px">
+    <span>Replikasi: <strong id="repCount" style="color:var(--accent)">0</strong> sync</span>
+    <span>Order Diproses: <strong id="totalProcessed" style="color:var(--accent2)">0</strong></span>
+  </div>
+</div>
+
+<!-- ORDER LOG -->
+<div class="card" style="grid-column:2">
+  <div class="card-header">
+    <h2>📋 Distributed System Log</h2>
+    <span style="font-size:0.72rem;color:var(--accent2)" id="logBadge">Event Bus Active</span>
+  </div>
+  <div class="log-container" id="logContainer">
+    <div class="log-entry"><span class="log-time">--:--:--</span><span class="log-info">System initialized. Waiting for orders...</span></div>
+  </div>
+</div>
+</div>
+
+<!-- CONTROL PANEL -->
+<div class="card" style="margin-bottom:16px">
+  <div class="card-header">
+    <h2>⚙️ Control Panel</h2>
+    <div class="btn-group">
+      <button class="btn" onclick="generateOrders(5)">+5 Orders</button>
+      <button class="btn" onclick="generateOrders(10)">+10 Orders</button>
+      <button class="btn" onclick="generateOrders(30)">+30 Orders</button>
+      <button class="btn" onclick="generateOrders(50)">+50 Orders</button>
+      <button class="btn" onclick="clearOrders()">Clear Queue</button>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <span style="font-size:0.8rem;color:var(--text2)">Mode:</span>
+    <div class="btn-group" id="modeGroup">
+      <button class="btn mode-btn active" data-mode="sequential">Sequential</button>
+      <button class="btn mode-btn" data-mode="async">Async (Promise.all)</button>
+      <button class="btn mode-btn" data-mode="workerpool">Worker Pool (4 Zone)</button>
+    </div>
+    <button class="btn btn-primary" onclick="runProcessing()">▶ Run (Selected Mode)</button>
+    <button class="btn btn-success" onclick="runFullBenchmark()" style="margin-left:auto">⚡ Benchmark All &amp; Compare</button>
+  </div>
+  <div class="progress-bar" style="margin-top:12px"><div class="progress-fill" id="progressBar"></div></div>
+  <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text2);margin-top:4px">
+    <span id="progressText">Idle</span><span id="progressPct">0%</span>
+  </div>
+  <div style="margin-top:8px;font-size:0.75rem;color:var(--text2)">
+    Pending orders: <strong id="pendingCount" style="color:var(--text)">0</strong>
+    &nbsp;|&nbsp; Assigned zone: <strong id="assignedZone" style="color:var(--accent)">round-robin</strong>
+  </div>
+</div>
+
+<!-- PERFORMANCE ANALYSIS -->
+<div class="grid-2" style="margin-bottom:16px">
+<div class="card">
+  <div class="card-header"><h2>📊 Performance Analysis</h2></div>
+  <table>
+    <thead><tr><th>Metrik</th><th>Sequential</th><th>Async</th><th>Worker Pool</th></tr></thead>
+    <tbody id="perfTable">
+      <tr><td>Execution Time (ms)</td><td class="mono" id="perfSeqTime">—</td><td class="mono" id="perfAsyncTime">—</td><td class="mono" id="perfPoolTime">—</td></tr>
+      <tr><td>Speedup (vs Sequential)</td><td class="mono dim">1.00x</td><td class="mono highlight" id="perfAsyncSpeedup">—</td><td class="mono highlight" id="perfPoolSpeedup">—</td></tr>
+      <tr><td>Throughput (orders/sec)</td><td class="mono" id="perfSeqThroughput">—</td><td class="mono" id="perfAsyncThroughput">—</td><td class="mono" id="perfPoolThroughput">—</td></tr>
+      <tr><td>Orders Processed</td><td class="mono" id="perfSeqCount">—</td><td class="mono" id="perfAsyncCount">—</td><td class="mono" id="perfPoolCount">—</td></tr>
+    </tbody>
+  </table>
+  <div style="margin-top:12px">
+    <h3 style="font-size:0.8rem">Execution Time Comparison (ms)</h3>
+    <div class="bar-chart" id="barChart">
+      <div class="bar-group"><div class="bar bar-seq" id="barSeq" style="height:2px"></div><span class="bar-label">Sequential</span><span class="bar-value" id="barSeqVal">—</span></div>
+      <div class="bar-group"><div class="bar bar-async" id="barAsync" style="height:2px"></div><span class="bar-label">Async</span><span class="bar-value" id="barAsyncVal">—</span></div>
+      <div class="bar-group"><div class="bar bar-pool" id="barPool" style="height:2px"></div><span class="bar-label">Worker Pool</span><span class="bar-value" id="barPoolVal">—</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ZONE DETAIL & DISTRIBUTED DB -->
+<div class="card">
+  <div class="card-header">
+    <h2>🗄️ Distributed Database (Per-Zone Inventory)</h2>
+    <button class="btn btn-success" onclick="runReplication()">↻ Sync Replication</button>
+  </div>
+  <div style="max-height:340px;overflow-y:auto">
+    <table id="invTable">
+      <thead><tr><th>Produk</th><th>Zone A</th><th>Zone B</th><th>Zone C</th><th>Zone D</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div style="margin-top:8px;font-size:0.72rem;color:var(--text2)">
+    Setiap zone menyimpan <strong>inventory lokal</strong> (distributed database).
+    Replikasi periodik menjaga <strong>eventual consistency</strong> antar node.
+  </div>
+</div>
+</div>
+
+</div><!-- /container -->
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- MODAL: Analisis Tantangan Sistem Terdistribusi                  -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="challengeModal">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h2>🔍 Analisis Tantangan Sistem Terdistribusi</h2>
+      <button class="modal-close" onclick="closeChallengeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="challenge-item">
+        <div class="challenge-header" onclick="toggleChallenge(this)">
+          <span>1. Data Consistency — Race Condition &amp; Inkonsistensi Inventory</span>
+          <span class="challenge-arrow">▼</span>
+        </div>
+        <div class="challenge-body">
+          <p><strong>Tantangan:</strong> Ketika 2+ order memproses produk yang sama di zone berbeda secara
+          bersamaan, inventory bisa <em>oversold</em>. Tanpa locking, dua worker bisa membaca stok 5,
+          lalu keduanya mengurangi, menghasilkan stok negatif atau -5.</p>
+          <p style="margin-top:8px"><strong>Solusi:</strong></p>
+          <ul style="padding-left:16px;margin-top:4px">
+            <li><strong>Optimistic Locking</strong> — setiap inventory item punya <code>version</code> number.
+            Saat update, cek versi; jika berubah, retry transaksi.</li>
+            <li><strong>Distributed Mutex</strong> — menggunakan mekanisme lock (Redis Redlock / ZooKeeper)
+            untuk operasi inventory kritis.</li>
+            <li><strong>Eventual Consistency</strong> — replikasi async antar zone dengan conflict
+            resolution (last-write-wins + timestamp).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="challenge-item">
+        <div class="challenge-header" onclick="toggleChallenge(this)">
+          <span>2. Load Balancing — Distribusi Beban Tidak Merata Antar Zone</span>
+          <span class="challenge-arrow">▼</span>
+        </div>
+        <div class="challenge-body">
+          <p><strong>Tantangan:</strong> Zone A mungkin menerima 70% order sementara zone C hanya 10%.
+          Beberapa zone kelebihan beban (load tinggi) sementara lainnya idle. Ini menurunkan throughput
+          sistem secara keseluruhan.</p>
+          <p style="margin-top:8px"><strong>Solusi:</strong></p>
+          <ul style="padding-left:16px;margin-top:4px">
+            <li><strong>Round-Robin</strong> — distribusi order bergiliran ke setiap zone.</li>
+            <li><strong>Least-Loaded</strong> — assign order ke zone dengan antrian paling sedikit.</li>
+            <li><strong>Weighted Distribution</strong> — zone dengan kapasitas inventory lebih besar
+            mendapat bobot lebih tinggi.</li>
+            <li><strong>Auto-scaling</strong> — spawn worker tambahan saat load melebihi threshold.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="challenge-item">
+        <div class="challenge-header" onclick="toggleChallenge(this)">
+          <span>3. Fault Tolerance — Kegagalan Zone &amp; Network Partition</span>
+          <span class="challenge-arrow">▼</span>
+        </div>
+        <div class="challenge-body">
+          <p><strong>Tantangan:</strong> Zone bisa gagal karena hardware error, network partition, atau
+          crash. Order yang sedang diproses di zone tersebut bisa hilang. Jika inventory hanya ada
+          di zone tersebut, order tidak bisa dipenuhi.</p>
+          <p style="margin-top:8px"><strong>Solusi:</strong></p>
+          <ul style="padding-left:16px;margin-top:4px">
+            <li><strong>Retry + Exponential Backoff</strong> — gagal → retry (100ms, 200ms, 400ms, ... max 3x).</li>
+            <li><strong>Re-route ke Zone Lain</strong> — jika zone A gagal, order otomatis dikirim ke zone B.</li>
+            <li><strong>Replikasi Data</strong> — inventory disimpan di beberapa zone, sehingga kegagalan
+            1 node tidak menghilangkan data.</li>
+            <li><strong>Circuit Breaker</strong> — deteksi zone gagal, hentikan routing ke zone tersebut
+            untuk sementara, cek health check secara periodik.</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
