@@ -23,22 +23,16 @@ Sistem simulasi pergudangan terdistribusi untuk mendemonstrasikan konsep **Kompu
 ### Prasyarat
 
 - Tidak ada dependency eksternal. Cukup **browser modern** (Chrome, Firefox, Edge, Safari).
-- Direkomendasikan menggunakan **localhost server** agar module ES berjalan dengan benar.
 
 ### Menjalankan
 
-```bash
-# Opsi 1: Python built-in server
-python3 -m http.server 8000
+Buka langsung file `index.html` di browser:
 
-# Opsi 2: Node.js (jika terinstall)
-npx serve .
+- **Klik 2×** file `index.html` di file explorer, atau
+- **Drag & drop** `index.html` ke jendela browser, atau
+- Dari terminal: `open index.html` (macOS) / `start index.html` (Windows)
 
-# Opsi 3: PHP built-in server
-php -S localhost:8000
-```
-
-Buka **http://localhost:8000** di browser.
+Tidak perlu server lokal karena aplikasi ini murni HTML + CSS + JS vanilla tanpa module ES.
 
 ---
 
