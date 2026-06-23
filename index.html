@@ -22,12 +22,12 @@
 <!-- HEADER -->
 <div class="header">
   <div class="header-left">
-    <h1>📦 Warehouse Orchestrator</h1>
+    <h1>Warehouse Orchestrator</h1>
     <p>Sistem Logistik &amp; Pergudangan — Komputasi Paralel &amp; Terdistribusi</p>
   </div>
   <div class="header-right">
-    <button class="btn btn-accent" onclick="openChallengeModal()">🔍 Analisis Tantangan</button>
-    <span class="badge" id="sysStatus">● Ready</span>
+    <button class="btn btn-accent" onclick="openChallengeModal()">Analisis Tantangan</button>
+    <span class="badge" id="sysStatus">Ready</span>
     <span style="font-size:0.75rem;color:var(--text2)" id="clock">--</span>
   </div>
 </div>
@@ -37,7 +37,7 @@
 <!-- WAREHOUSE DASHBOARD -->
 <div class="card" style="grid-column:1">
   <div class="card-header">
-    <h2>🏭 Warehouse Zones (Distributed Nodes)</h2>
+    <h2>Warehouse Zones (Distributed Nodes)</h2>
     <span style="font-size:0.75rem;color:var(--text2)">4 Node Aktif — Event Bus Connected</span>
   </div>
   <div class="grid-4" id="zoneContainer">
@@ -52,7 +52,7 @@
 <!-- ORDER LOG -->
 <div class="card" style="grid-column:2">
   <div class="card-header">
-    <h2>📋 Distributed System Log</h2>
+    <h2>Distributed System Log</h2>
     <span style="font-size:0.72rem;color:var(--accent2)" id="logBadge">Event Bus Active</span>
   </div>
   <div class="log-container" id="logContainer">
@@ -64,7 +64,7 @@
 <!-- CONTROL PANEL -->
 <div class="card" style="margin-bottom:16px">
   <div class="card-header">
-    <h2>⚙️ Control Panel</h2>
+    <h2>Control Panel</h2>
     <div class="btn-group">
       <button class="btn" onclick="generateOrders(5)">+5 Orders</button>
       <button class="btn" onclick="generateOrders(10)">+10 Orders</button>
@@ -80,8 +80,8 @@
       <button class="btn mode-btn" data-mode="async">Async (Promise.all)</button>
       <button class="btn mode-btn" data-mode="workerpool">Worker Pool (4 Zone)</button>
     </div>
-    <button class="btn btn-primary" onclick="runProcessing()">▶ Run (Selected Mode)</button>
-    <button class="btn btn-success" onclick="runFullBenchmark()" style="margin-left:auto">⚡ Benchmark All &amp; Compare</button>
+    <button class="btn btn-primary" onclick="runProcessing()">Run (Selected Mode)</button>
+    <button class="btn btn-success" onclick="runFullBenchmark()" style="margin-left:auto">Benchmark All &amp; Compare</button>
   </div>
   <div class="progress-bar" style="margin-top:12px"><div class="progress-fill" id="progressBar"></div></div>
   <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text2);margin-top:4px">
@@ -96,7 +96,7 @@
 <!-- PERFORMANCE ANALYSIS -->
 <div class="grid-2" style="margin-bottom:16px">
 <div class="card">
-  <div class="card-header"><h2>📊 Performance Analysis</h2></div>
+  <div class="card-header">    <h2>Performance Analysis</h2></div>
   <table>
     <thead><tr><th>Metrik</th><th>Sequential</th><th>Async</th><th>Worker Pool</th></tr></thead>
     <tbody id="perfTable">
@@ -119,8 +119,8 @@
 <!-- ZONE DETAIL & DISTRIBUTED DB -->
 <div class="card">
   <div class="card-header">
-    <h2>🗄️ Distributed Database (Per-Zone Inventory)</h2>
-    <button class="btn btn-success" onclick="runReplication()">↻ Sync Replication</button>
+    <h2>Distributed Database (Per-Zone Inventory)</h2>
+    <button class="btn btn-success" onclick="runReplication()">Sync Replication</button>
   </div>
   <div style="max-height:340px;overflow-y:auto">
     <table id="invTable">
@@ -143,15 +143,15 @@
 <div class="modal-overlay" id="challengeModal">
   <div class="modal-container">
     <div class="modal-header">
-      <h2>🔍 Analisis Tantangan Sistem Terdistribusi</h2>
-      <button class="modal-close" onclick="closeChallengeModal()">✕</button>
+      <h2>Analisis Tantangan Sistem Terdistribusi</h2>
+      <button class="modal-close" onclick="closeChallengeModal()">X</button>
     </div>
     <div class="modal-body">
 
       <div class="challenge-item">
         <div class="challenge-header" onclick="toggleChallenge(this)">
-          <span>1. Data Consistency — Race Condition &amp; Inkonsistensi Inventory</span>
-          <span class="challenge-arrow">▼</span>
+          <span>1. Data Consistency - Race Condition &amp; Inkonsistensi Inventory</span>
+          <span class="challenge-arrow">+</span>
         </div>
         <div class="challenge-body">
           <p><strong>Tantangan:</strong> Ketika 2+ order memproses produk yang sama di zone berbeda secara
@@ -171,8 +171,8 @@
 
       <div class="challenge-item">
         <div class="challenge-header" onclick="toggleChallenge(this)">
-          <span>2. Load Balancing — Distribusi Beban Tidak Merata Antar Zone</span>
-          <span class="challenge-arrow">▼</span>
+          <span>2. Load Balancing - Distribusi Beban Tidak Merata Antar Zone</span>
+          <span class="challenge-arrow">+</span>
         </div>
         <div class="challenge-body">
           <p><strong>Tantangan:</strong> Zone A mungkin menerima 70% order sementara zone C hanya 10%.
@@ -191,8 +191,8 @@
 
       <div class="challenge-item">
         <div class="challenge-header" onclick="toggleChallenge(this)">
-          <span>3. Fault Tolerance — Kegagalan Zone &amp; Network Partition</span>
-          <span class="challenge-arrow">▼</span>
+          <span>3. Fault Tolerance - Kegagalan Zone &amp; Network Partition</span>
+          <span class="challenge-arrow">+</span>
         </div>
         <div class="challenge-body">
           <p><strong>Tantangan:</strong> Zone bisa gagal karena hardware error, network partition, atau

@@ -152,7 +152,7 @@ async function runProcessing() {
     return;
   }
   isProcessing = true;
-  document.getElementById('sysStatus').textContent = '⏳ Processing';
+  document.getElementById('sysStatus').textContent = 'Processing';
   document.getElementById('sysStatus').style.background = 'var(--orange)';
 
   try {
@@ -162,7 +162,7 @@ async function runProcessing() {
     updateUI();
   } finally {
     isProcessing = false;
-    document.getElementById('sysStatus').textContent = '● Ready';
+    document.getElementById('sysStatus').textContent = 'Ready';
     document.getElementById('sysStatus').style.background = 'var(--accent)';
   }
 }

@@ -64,14 +64,14 @@ document.addEventListener('DOMContentLoaded', () => {
   // Event Bus: real-time logging
   bus.on('order:completed', (data) => {
     const { order, zone } = data;
-    addLog('success', `\u2713 #${order.id} ${order.product} x${order.qty} completed by ${zone}`);
+    addLog('success', `[OK] #${order.id} ${order.product} x${order.qty} completed by ${zone}`);
     processedTotal++;
     updateUI();
   });
 
   bus.on('order:failed', (data) => {
     const { order, reason, zone } = data;
-    addLog('error', `\u2717 #${order.id} ${order.product} x${order.qty} FAILED (${zone || 'unknown'}): ${reason}`);
+    addLog('error', `[FAIL] #${order.id} ${order.product} x${order.qty} FAILED (${zone || 'unknown'}): ${reason}`);
   });
 
   // Init
