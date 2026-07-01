@@ -157,7 +157,6 @@ async function runProcessing() {
 
   try {
     await runSelectedMode();
-    processedTotal += pendingOrders.length;
     pendingOrders = [];
     updateUI();
   } finally {

@@ -32,107 +32,136 @@
   </div>
 </div>
 
-<div class="grid-2" style="margin-bottom:16px">
-
-<!-- WAREHOUSE DASHBOARD -->
-<div class="card" style="grid-column:1">
-  <div class="card-header">
-    <h2>Warehouse Zones (Distributed Nodes)</h2>
-    <span style="font-size:0.75rem;color:var(--text2)">4 Node Aktif — Event Bus Connected</span>
-  </div>
-  <div class="grid-4" id="zoneContainer">
-    <!-- rendered by JS -->
-  </div>
-  <div style="margin-top:8px;font-size:0.72rem;color:var(--text2);display:flex;gap:16px">
-    <span>Replikasi: <strong id="repCount" style="color:var(--accent)">0</strong> sync</span>
-    <span>Order Diproses: <strong id="totalProcessed" style="color:var(--accent2)">0</strong></span>
-  </div>
+<!-- TAB NAVIGATION -->
+<div class="tab-nav">
+  <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+  <button class="tab-btn" data-tab="simulasi">Simulasi</button>
+  <button class="tab-btn" data-tab="performa">Performa</button>
 </div>
 
-<!-- ORDER LOG -->
-<div class="card" style="grid-column:2">
-  <div class="card-header">
-    <h2>Distributed System Log</h2>
-    <span style="font-size:0.72rem;color:var(--accent2)" id="logBadge">Event Bus Active</span>
-  </div>
-  <div class="log-container" id="logContainer">
-    <div class="log-entry"><span class="log-time">--:--:--</span><span class="log-info">System initialized. Waiting for orders...</span></div>
-  </div>
-</div>
-</div>
-
-<!-- CONTROL PANEL -->
-<div class="card" style="margin-bottom:16px">
-  <div class="card-header">
-    <h2>Control Panel</h2>
-    <div class="btn-group">
-      <button class="btn" onclick="generateOrders(5)">+5 Orders</button>
-      <button class="btn" onclick="generateOrders(10)">+10 Orders</button>
-      <button class="btn" onclick="generateOrders(30)">+30 Orders</button>
-      <button class="btn" onclick="generateOrders(50)">+50 Orders</button>
-      <button class="btn" onclick="clearOrders()">Clear Queue</button>
+<!-- ═══════════ TAB: DASHBOARD ═══════════ -->
+<div class="tab-content active" id="tab-dashboard">
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-header">
+      <h2>Warehouse Zones (Distributed Nodes)</h2>
+      <span style="font-size:0.75rem;color:var(--text2)" id="activeZoneCount">4 of 4 zones active</span>
     </div>
-  </div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-    <span style="font-size:0.8rem;color:var(--text2)">Mode:</span>
-    <div class="btn-group" id="modeGroup">
-      <button class="btn mode-btn active" data-mode="sequential">Sequential</button>
-      <button class="btn mode-btn" data-mode="async">Async (Promise.all)</button>
-      <button class="btn mode-btn" data-mode="workerpool">Worker Pool (4 Zone)</button>
+    <div class="grid-4" id="zoneContainer">
+      <!-- rendered by JS -->
     </div>
-    <button class="btn btn-primary" onclick="runProcessing()">Run (Selected Mode)</button>
-    <button class="btn btn-success" onclick="runFullBenchmark()" style="margin-left:auto">Benchmark All &amp; Compare</button>
-  </div>
-  <div class="progress-bar" style="margin-top:12px"><div class="progress-fill" id="progressBar"></div></div>
-  <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text2);margin-top:4px">
-    <span id="progressText">Idle</span><span id="progressPct">0%</span>
-  </div>
-  <div style="margin-top:8px;font-size:0.75rem;color:var(--text2)">
-    Pending orders: <strong id="pendingCount" style="color:var(--text)">0</strong>
-    &nbsp;|&nbsp; Assigned zone: <strong id="assignedZone" style="color:var(--accent)">round-robin</strong>
-  </div>
-</div>
-
-<!-- PERFORMANCE ANALYSIS -->
-<div class="grid-2" style="margin-bottom:16px">
-<div class="card">
-  <div class="card-header">    <h2>Performance Analysis</h2></div>
-  <table>
-    <thead><tr><th>Metrik</th><th>Sequential</th><th>Async</th><th>Worker Pool</th></tr></thead>
-    <tbody id="perfTable">
-      <tr><td>Execution Time (ms)</td><td class="mono" id="perfSeqTime">—</td><td class="mono" id="perfAsyncTime">—</td><td class="mono" id="perfPoolTime">—</td></tr>
-      <tr><td>Speedup (vs Sequential)</td><td class="mono dim">1.00x</td><td class="mono highlight" id="perfAsyncSpeedup">—</td><td class="mono highlight" id="perfPoolSpeedup">—</td></tr>
-      <tr><td>Throughput (orders/sec)</td><td class="mono" id="perfSeqThroughput">—</td><td class="mono" id="perfAsyncThroughput">—</td><td class="mono" id="perfPoolThroughput">—</td></tr>
-      <tr><td>Orders Processed</td><td class="mono" id="perfSeqCount">—</td><td class="mono" id="perfAsyncCount">—</td><td class="mono" id="perfPoolCount">—</td></tr>
-    </tbody>
-  </table>
-  <div style="margin-top:12px">
-    <h3 style="font-size:0.8rem">Execution Time Comparison (ms)</h3>
-    <div class="bar-chart" id="barChart">
-      <div class="bar-group"><div class="bar bar-seq" id="barSeq" style="height:2px"></div><span class="bar-label">Sequential</span><span class="bar-value" id="barSeqVal">—</span></div>
-      <div class="bar-group"><div class="bar bar-async" id="barAsync" style="height:2px"></div><span class="bar-label">Async</span><span class="bar-value" id="barAsyncVal">—</span></div>
-      <div class="bar-group"><div class="bar bar-pool" id="barPool" style="height:2px"></div><span class="bar-label">Worker Pool</span><span class="bar-value" id="barPoolVal">—</span></div>
+    <div style="margin-top:12px;font-size:0.78rem;color:var(--text2);display:flex;gap:20px">
+      <span>Replikasi: <strong id="repCount" style="color:var(--accent)">0</strong> sync</span>
+      <span>Order Diproses: <strong id="totalProcessed" style="color:var(--accent2)">0</strong></span>
+      <span>Pending: <strong id="pendingCount" style="color:var(--orange)">0</strong></span>
     </div>
   </div>
 </div>
 
-<!-- ZONE DETAIL & DISTRIBUTED DB -->
-<div class="card">
-  <div class="card-header">
-    <h2>Distributed Database (Per-Zone Inventory)</h2>
-    <button class="btn btn-success" onclick="runReplication()">Sync Replication</button>
+<!-- ═══════════ TAB: SIMULASI ═══════════ -->
+<div class="tab-content" id="tab-simulasi">
+
+  <!-- Control Panel -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-header">
+      <h2>Control Panel</h2>
+    </div>
+
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+      <span style="font-size:0.8rem;color:var(--text2)">Generate:</span>
+      <div class="btn-group">
+        <button class="btn" onclick="generateOrders(5)">+5</button>
+        <button class="btn" onclick="generateOrders(10)">+10</button>
+        <button class="btn" onclick="generateOrders(30)">+30</button>
+        <button class="btn" onclick="generateOrders(50)">+50</button>
+        <button class="btn" onclick="generateOrders(100)">+100</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <input type="number" id="customOrderQty" value="20" min="1" max="500"
+               style="width:64px;padding:7px 10px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:0.82rem;text-align:center">
+        <button class="btn" onclick="generateCustomOrders()">Generate</button>
+      </div>
+      <button class="btn" onclick="clearOrders()" style="margin-left:auto">Clear Queue</button>
+    </div>
+
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+      <span style="font-size:0.8rem;color:var(--text2)">Mode:</span>
+      <div class="btn-group" id="modeGroup">
+        <button class="btn mode-btn active" data-mode="sequential">Sequential</button>
+        <button class="btn mode-btn" data-mode="async">Async (Promise.all)</button>
+        <button class="btn mode-btn" data-mode="workerpool">Worker Pool (4 Zones)</button>
+      </div>
+      <button class="btn btn-primary" onclick="runProcessing()" id="btnRun">Run (Selected Mode)</button>
+      <button class="btn btn-success" onclick="runFullBenchmark()" style="margin-left:auto">Run Full Benchmark (3 Mode)</button>
+      <button class="btn" onclick="resetSystem()" style="color:var(--red);border-color:var(--red)" title="Reset semua: inventory, orders, log, counters">Reset System</button>
+    </div>
+
+    <div class="progress-bar"><div class="progress-fill" id="progressBar"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text2);margin-top:4px">
+      <span id="progressText">Idle</span><span id="progressPct">0%</span>
+    </div>
   </div>
-  <div style="max-height:340px;overflow-y:auto">
-    <table id="invTable">
-      <thead><tr><th>Produk</th><th>Zone A</th><th>Zone B</th><th>Zone C</th><th>Zone D</th></tr></thead>
-      <tbody></tbody>
-    </table>
+
+  <!-- System Log -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Distributed System Log</h2>
+      <div style="display:flex;gap:6px;align-items:center">
+        <span style="font-size:0.72rem;color:var(--accent2)" id="logBadge">Live</span>
+        <button class="btn" onclick="clearLog()" style="padding:4px 10px;font-size:0.72rem">Clear</button>
+      </div>
+    </div>
+    <div class="log-container" id="logContainer">
+      <div class="log-entry"><span class="log-time">--:--:--</span><span class="log-info">System initialized. Waiting for orders...</span></div>
+    </div>
   </div>
-  <div style="margin-top:8px;font-size:0.72rem;color:var(--text2)">
-    Setiap zone menyimpan <strong>inventory lokal</strong> (distributed database).
-    Replikasi periodik menjaga <strong>eventual consistency</strong> antar node.
-  </div>
+
 </div>
+
+<!-- ═══════════ TAB: PERFORMA ═══════════ -->
+<div class="tab-content" id="tab-performa">
+
+  <div class="grid-2" style="margin-bottom:16px">
+    <!-- Performance Analysis -->
+    <div class="card">
+      <div class="card-header"><h2>Performance Analysis</h2></div>
+      <table>
+        <thead><tr><th>Metrik</th><th>Sequential</th><th>Async</th><th>Worker Pool</th></tr></thead>
+        <tbody id="perfTable">
+          <tr><td>Execution Time (ms)</td><td class="mono" id="perfSeqTime">--</td><td class="mono" id="perfAsyncTime">--</td><td class="mono" id="perfPoolTime">--</td></tr>
+          <tr><td>Speedup (vs Sequential)</td><td class="mono dim">1.00x</td><td class="mono highlight" id="perfAsyncSpeedup">--</td><td class="mono highlight" id="perfPoolSpeedup">--</td></tr>
+          <tr><td>Throughput (orders/sec)</td><td class="mono" id="perfSeqThroughput">--</td><td class="mono" id="perfAsyncThroughput">--</td><td class="mono" id="perfPoolThroughput">--</td></tr>
+          <tr><td>Orders Processed</td><td class="mono" id="perfSeqCount">--</td><td class="mono" id="perfAsyncCount">--</td><td class="mono" id="perfPoolCount">--</td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:12px">
+        <h3 style="font-size:0.8rem">Execution Time Comparison (ms)</h3>
+        <div class="bar-chart" id="barChart">
+          <div class="bar-group"><div class="bar bar-seq" id="barSeq" style="height:2px"></div><span class="bar-label">Sequential</span><span class="bar-value" id="barSeqVal">--</span></div>
+          <div class="bar-group"><div class="bar bar-async" id="barAsync" style="height:2px"></div><span class="bar-label">Async</span><span class="bar-value" id="barAsyncVal">--</span></div>
+          <div class="bar-group"><div class="bar bar-pool" id="barPool" style="height:2px"></div><span class="bar-label">Worker Pool</span><span class="bar-value" id="barPoolVal">--</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Distributed Database -->
+    <div class="card">
+      <div class="card-header">
+        <h2>Distributed Database (Per-Zone Inventory)</h2>
+        <button class="btn btn-success" onclick="runReplication()">Sync Replication</button>
+      </div>
+      <div style="max-height:340px;overflow-y:auto">
+        <table id="invTable">
+          <thead><tr><th>Produk</th><th>Zone A</th><th>Zone B</th><th>Zone C</th><th>Zone D</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div style="margin-top:8px;font-size:0.72rem;color:var(--text2)">
+        Setiap zone menyimpan <strong>inventory lokal</strong> (database sharding).
+        Replikasi periodik menjaga <strong>eventual consistency</strong> antar node.
+      </div>
+    </div>
+  </div>
+
 </div>
 
 </div><!-- /container -->
@@ -150,7 +179,7 @@
 
       <div class="challenge-item">
         <div class="challenge-header" onclick="toggleChallenge(this)">
-          <span>1. Data Consistency - Race Condition &amp; Inkonsistensi Inventory</span>
+          <span>1. Data Consistency — Race Condition &amp; Inkonsistensi Inventory</span>
           <span class="challenge-arrow">+</span>
         </div>
         <div class="challenge-body">
@@ -171,7 +200,7 @@
 
       <div class="challenge-item">
         <div class="challenge-header" onclick="toggleChallenge(this)">
-          <span>2. Load Balancing - Distribusi Beban Tidak Merata Antar Zone</span>
+          <span>2. Load Balancing — Distribusi Beban Tidak Merata Antar Zone</span>
           <span class="challenge-arrow">+</span>
         </div>
         <div class="challenge-body">
@@ -191,7 +220,7 @@
 
       <div class="challenge-item">
         <div class="challenge-header" onclick="toggleChallenge(this)">
-          <span>3. Fault Tolerance - Kegagalan Zone &amp; Network Partition</span>
+          <span>3. Fault Tolerance — Kegagalan Zone &amp; Network Partition</span>
           <span class="challenge-arrow">+</span>
         </div>
         <div class="challenge-body">
@@ -200,7 +229,7 @@
           di zone tersebut, order tidak bisa dipenuhi.</p>
           <p style="margin-top:8px"><strong>Solusi:</strong></p>
           <ul style="padding-left:16px;margin-top:4px">
-            <li><strong>Retry + Exponential Backoff</strong> — gagal → retry (100ms, 200ms, 400ms, ... max 3x).</li>
+            <li><strong>Retry + Exponential Backoff</strong> — gagal -> retry (30ms, 60ms, 120ms ... max 3x).</li>
             <li><strong>Re-route ke Zone Lain</strong> — jika zone A gagal, order otomatis dikirim ke zone B.</li>
             <li><strong>Replikasi Data</strong> — inventory disimpan di beberapa zone, sehingga kegagalan
             1 node tidak menghilangkan data.</li>

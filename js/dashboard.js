@@ -1,8 +1,8 @@
-// ═══════════════════════════════════════════════════════════
+// =============================================================
 // MONITORING DASHBOARD — Real-time UI Rendering
 // Konsep: Observability — Logs, Metrics, Performance Charts
 // Render semua komponen UI secara real-time
-// ═══════════════════════════════════════════════════════════
+// =============================================================
 
 function addLog(type, message) {
   const container = document.getElementById('logContainer');
@@ -14,7 +14,13 @@ function addLog(type, message) {
   div.className = 'log-entry';
   div.innerHTML = `<span class="log-time">${time}</span><span class="${cls}">${message}</span>`;
   container.prepend(div);
-  if (container.children.length > 100) container.removeChild(container.lastChild);
+  if (container.children.length > 150) container.removeChild(container.lastChild);
+}
+
+function clearLog() {
+  const container = document.getElementById('logContainer');
+  if (!container) return;
+  container.innerHTML = '<div class="log-entry"><span class="log-time">--:--:--</span><span class="log-dim">-- Log cleared --</span></div>';
 }
 
 function updateProgress(pct, text) {
@@ -27,11 +33,25 @@ function updateProgress(pct, text) {
 }
 
 function updateUI() {
-  document.getElementById('pendingCount').textContent = pendingOrders.length;
-  document.getElementById('totalProcessed').textContent = processedTotal;
-  document.getElementById('repCount').textContent = replicationCount;
+  const pendingEl = document.getElementById('pendingCount');
+  const totalEl = document.getElementById('totalProcessed');
+  const repEl = document.getElementById('repCount');
+  if (pendingEl) pendingEl.textContent = pendingOrders.length;
+  if (totalEl) totalEl.textContent = processedTotal;
+  if (repEl) repEl.textContent = replicationCount;
+
+  updateActiveZoneCount();
   renderZoneCards();
   updateInventoryTable();
+}
+
+function updateActiveZoneCount() {
+  const el = document.getElementById('activeZoneCount');
+  if (!el) return;
+  const active = ZONES.filter(z => zones[z].active).length;
+  const total = ZONES.length;
+  el.textContent = `${active} of ${total} zones active`;
+  el.style.color = active < total ? 'var(--red)' : 'var(--text2)';
 }
 
 function renderZoneCards() {
@@ -44,8 +64,23 @@ function renderZoneCards() {
     const colorClass = ZONE_COLORS[z];
     const borderClass = ZONE_BORDERS[z];
     const worker = zones[z];
-    return `<div class="card zone-card ${borderClass}">
-      <div class="zone-name">${z} <span class="status-dot ${worker.active ? 'status-active' : 'status-idle'}"></span></div>
+    const isActive = worker.active;
+    const offlineClass = isActive ? '' : ' offline';
+    const borderOfflineClass = isActive ? ` ${borderClass}` : '';
+    const statusClass = isActive ? 'online' : 'offline';
+    const statusText = isActive ? 'ONLINE' : 'OFFLINE';
+
+    return `<div class="card zone-card${offlineClass}${borderOfflineClass}">
+      <div class="zone-header">
+        <span class="zone-name">${z}</span>
+        <div class="toggle-row">
+          <span class="zone-status-label ${statusClass}">${statusText}</span>
+          <label class="toggle-switch">
+            <input type="checkbox" ${isActive ? 'checked' : ''} onchange="toggleZone('${z}')">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
       <div class="zone-stats">
         <span>Total Inventory:</span><strong>${totalInv} items</strong>
         <span>Processed:</span><strong>${worker.processedCount} orders</strong>
@@ -77,29 +112,43 @@ function updatePerfTable(tSeq, tAsync, tPool, nSeq, nAsync, nPool) {
   const throughputAsync = nAsync / (tAsync / 1000);
   const throughputPool = nPool / (tPool / 1000);
 
-  document.getElementById('perfSeqTime').textContent = tSeq.toFixed(1);
-  document.getElementById('perfAsyncTime').textContent = tAsync.toFixed(1);
-  document.getElementById('perfPoolTime').textContent = tPool.toFixed(1);
+  const ids = [
+    ['perfSeqTime', 'perfAsyncTime', 'perfPoolTime'],
+    ['perfAsyncSpeedup', 'perfPoolSpeedup'],
+    ['perfSeqThroughput', 'perfAsyncThroughput', 'perfPoolThroughput'],
+    ['perfSeqCount', 'perfAsyncCount', 'perfPoolCount']
+  ];
 
-  document.getElementById('perfAsyncSpeedup').textContent = speedupAsync.toFixed(2) + 'x';
-  document.getElementById('perfPoolSpeedup').textContent = speedupPool.toFixed(2) + 'x';
+  setVal('perfSeqTime', tSeq.toFixed(1));
+  setVal('perfAsyncTime', tAsync.toFixed(1));
+  setVal('perfPoolTime', tPool.toFixed(1));
+  setVal('perfAsyncSpeedup', speedupAsync.toFixed(2) + 'x');
+  setVal('perfPoolSpeedup', speedupPool.toFixed(2) + 'x');
+  setVal('perfSeqThroughput', throughputSeq.toFixed(1));
+  setVal('perfAsyncThroughput', throughputAsync.toFixed(1));
+  setVal('perfPoolThroughput', throughputPool.toFixed(1));
+  setVal('perfSeqCount', nSeq);
+  setVal('perfAsyncCount', nAsync);
+  setVal('perfPoolCount', nPool);
+}
 
-  document.getElementById('perfSeqThroughput').textContent = throughputSeq.toFixed(1);
-  document.getElementById('perfAsyncThroughput').textContent = throughputAsync.toFixed(1);
-  document.getElementById('perfPoolThroughput').textContent = throughputPool.toFixed(1);
-
-  document.getElementById('perfSeqCount').textContent = nSeq;
-  document.getElementById('perfAsyncCount').textContent = nAsync;
-  document.getElementById('perfPoolCount').textContent = nPool;
+function setVal(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
 }
 
 function updateBarChart(tSeq, tAsync, tPool) {
   const max = Math.max(tSeq, tAsync, tPool) || 1;
   const h = (v) => Math.max(2, (v / max) * 110);
-  document.getElementById('barSeq').style.height = h(tSeq) + 'px';
-  document.getElementById('barAsync').style.height = h(tAsync) + 'px';
-  document.getElementById('barPool').style.height = h(tPool) + 'px';
-  document.getElementById('barSeqVal').textContent = tSeq.toFixed(0) + 'ms';
-  document.getElementById('barAsyncVal').textContent = tAsync.toFixed(0) + 'ms';
-  document.getElementById('barPoolVal').textContent = tPool.toFixed(0) + 'ms';
+  setStyle('barSeq', 'height', h(tSeq) + 'px');
+  setStyle('barAsync', 'height', h(tAsync) + 'px');
+  setStyle('barPool', 'height', h(tPool) + 'px');
+  setVal('barSeqVal', tSeq.toFixed(0) + 'ms');
+  setVal('barAsyncVal', tAsync.toFixed(0) + 'ms');
+  setVal('barPoolVal', tPool.toFixed(0) + 'ms');
+}
+
+function setStyle(id, prop, val) {
+  const el = document.getElementById(id);
+  if (el) el.style[prop] = val;
 }
