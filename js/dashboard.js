@@ -139,10 +139,10 @@ function setVal(id, val) {
 
 function updateBarChart(tSeq, tAsync, tPool) {
   const max = Math.max(tSeq, tAsync, tPool) || 1;
-  const h = (v) => Math.max(2, (v / max) * 110);
-  setStyle('barSeq', 'height', h(tSeq) + 'px');
-  setStyle('barAsync', 'height', h(tAsync) + 'px');
-  setStyle('barPool', 'height', h(tPool) + 'px');
+  const w = (v) => Math.max(2, (v / max) * 100);
+  setStyle('barSeq', 'width', w(tSeq) + '%');
+  setStyle('barAsync', 'width', w(tAsync) + '%');
+  setStyle('barPool', 'width', w(tPool) + '%');
   setVal('barSeqVal', tSeq.toFixed(0) + 'ms');
   setVal('barAsyncVal', tAsync.toFixed(0) + 'ms');
   setVal('barPoolVal', tPool.toFixed(0) + 'ms');

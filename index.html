@@ -136,9 +136,21 @@
       <div style="margin-top:12px">
         <h3 style="font-size:0.8rem">Execution Time Comparison (ms)</h3>
         <div class="bar-chart" id="barChart">
-          <div class="bar-group"><div class="bar bar-seq" id="barSeq" style="height:2px"></div><span class="bar-label">Sequential</span><span class="bar-value" id="barSeqVal">--</span></div>
-          <div class="bar-group"><div class="bar bar-async" id="barAsync" style="height:2px"></div><span class="bar-label">Async</span><span class="bar-value" id="barAsyncVal">--</span></div>
-          <div class="bar-group"><div class="bar bar-pool" id="barPool" style="height:2px"></div><span class="bar-label">Worker Pool</span><span class="bar-value" id="barPoolVal">--</span></div>
+          <div class="bar-row">
+            <span class="bar-label">Sequential</span>
+            <div class="bar-track"><div class="bar bar-seq" id="barSeq" style="width:2px"></div></div>
+            <span class="bar-value" id="barSeqVal">--</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">Async</span>
+            <div class="bar-track"><div class="bar bar-async" id="barAsync" style="width:2px"></div></div>
+            <span class="bar-value" id="barAsyncVal">--</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">Worker Pool</span>
+            <div class="bar-track"><div class="bar bar-pool" id="barPool" style="width:2px"></div></div>
+            <span class="bar-value" id="barPoolVal">--</span>
+          </div>
         </div>
       </div>
     </div>

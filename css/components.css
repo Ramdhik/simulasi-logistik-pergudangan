@@ -90,12 +90,13 @@ td{padding:8px 12px;border-bottom:1px solid var(--border)}
 .status-active{background:var(--accent2)}
 .status-idle{background:var(--text2)}
 
-.bar-chart{display:flex;align-items:end;gap:24px;height:120px;padding:0 8px}
-.bar-group{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
-.bar{width:32px;border-radius:4px 4px 0 0;transition:height .4s;min-height:2px}
+.bar-chart{display:flex;flex-direction:column;gap:10px;padding:4px 0}
+.bar-row{display:flex;align-items:center;gap:10px}
+.bar-label{font-size:0.72rem;color:var(--text2);min-width:80px;text-align:right;flex-shrink:0}
+.bar-track{flex:1;height:20px;background:var(--border);border-radius:4px;overflow:hidden}
+.bar{height:100%;border-radius:4px;transition:width .4s ease;min-width:2px}
 .bar-seq{background:var(--red)}.bar-async{background:var(--accent)}.bar-pool{background:var(--accent2)}
-.bar-label{font-size:0.65rem;color:var(--text2)}
-.bar-value{font-size:0.7rem;font-weight:600}
+.bar-value{font-size:0.7rem;font-weight:600;flex-shrink:0;min-width:50px}
 
 /* Mode button active */
 .mode-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
